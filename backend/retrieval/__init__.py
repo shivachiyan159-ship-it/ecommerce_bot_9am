@@ -1,6 +1,7 @@
 
 
 from backend.logger import GLOBAL_LOGGER as log
+from backend.exception.custom_exception import CustomException
 
 
 def chatquery():
@@ -10,3 +11,5 @@ def chatquery():
         log.info("retrieval completed")
     except Exception as e:
         log.error(f"got error while doing retriecval {str(e)}")
+        obj = CustomException("divison error", sys)
+        log.error(obj)

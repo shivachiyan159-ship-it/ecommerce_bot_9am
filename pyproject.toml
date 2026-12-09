@@ -6,5 +6,6 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "numpy>=2.5.5",
+    "python-dotenv>=1.2.4",
     "structlog>=26.1.0",
 ]
