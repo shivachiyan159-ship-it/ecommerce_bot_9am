@@ -6,6 +6,8 @@ from backend.utils.model_loader import ModelLoader
 from backend.logger import GLOBAL_LOGGER as log
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_qdrant import QdrantVectorStore
+from dotenv import load_dotenv
+import os
 
 
 class DocumentIngestion:
@@ -15,6 +17,7 @@ class DocumentIngestion:
 
     def __init__(self):
         self.model_loader = ModelLoader()
+        load_dotenv()
         log.info("model loader object created successfully")
 
     def __splitchunks(self, docs, chunksize=1000, chunkoverloap=200):
@@ -38,9 +41,9 @@ class DocumentIngestion:
             QdrantVectorStore.from_documents(
                 documents=chunks,
                 embedding=embed_model,
-                url="",
-                api_key="",
-                collection_name="",
+                url=os.getenv("QDRANT_URL"),
+                api_key=os.getenv("QDRANT_API_KEY"),
+                collection_name="ecommerce_bot_9am",
                 batch_size=30,
                 timeout=120
             )
@@ -59,7 +62,7 @@ class DocumentIngestion:
             docs = read_documents(paths)
             # split chinks
             chunks = self.__splitchunks(docs, chunksize, chunkoverlap)
-            # convert chunksinto embeddings and store into vectordb
+            # convert chunks into embeddings and store into vectordb
             self.__storevectordb(chunks)
 
         except Exception as e:
