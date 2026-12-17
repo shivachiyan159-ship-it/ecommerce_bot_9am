@@ -1,3 +1,4 @@
+from operator import itemgetter
 import os
 import sys
 
@@ -8,6 +9,9 @@ from backend.utils.config_loader import load_config
 from backend.utils.model_loader import ModelLoader
 from backend.logger import GLOBAL_LOGGER as log
 from langchain_qdrant import QdrantVectorStore
+from backend.prompts.prompts_library import PROMPT_REGISTRY
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
 
 
 class ConversationalRAG:
@@ -24,11 +28,56 @@ class ConversationalRAG:
         self.llm = self.__load_llm()
         self.retrievar = self.__load_qdrnt_retrievar()
 
-        # build prompt
+        # build chain
         log.info("building lcel chain")
         self.chain = None
         if self.retrievar is not None:
-            pass
+            self.__lcel_chain()
+            log.info("completed lcel chain building")
+
+    def __format_docs(self, docs):
+        context = " ".join([doc.page_conetnt for doc in docs])
+        return context
+
+    def __lcel_chain(self):
+        try:
+            # rewrite user question with chathistory context
+
+            context_question_prompt: ChatPromptTemplate = PROMPT_REGISTRY["contextualize_question"]
+
+            question_rewriter_chain = (
+                {"input": itemgetter(
+                    "input"), "chat_history": itemgetter("chat_history")}
+                | context_question_prompt
+                | self.llm
+                | StrOutputParser()
+            )
+
+            # reqwritequestion=question_rewriter_chain.invoke("input": itemgetter(
+            #         "input"), "chat_history": itemgetter("chat_history")})
+            # lisiofchunks=self.retrievar.invoke(reqwritequestion)
+            # retrieveedcontext=self.__format_docs(listofchunks)
+
+            retrieved_context = question_rewriter_chain | self.retrievar | self.__format_docs
+
+            # 2. Answer using retrieved context + question rewrite
+
+            context_qa_prompt: ChatPromptTemplate = PROMPT_REGISTRY["context_qa"]
+
+            self.chain = (
+                {"input": itemgetter("input"), "context": retrieved_context}
+                | context_qa_prompt
+                | self.llm
+                | StrOutputParser()
+            )
+
+            log.info("LCEL graph or chain build successfully")
+
+        except Exception as e:
+            log.error(
+                f"failed to build LCEL chain in ConverstationalRAG {str(e)}")
+            raise CustomException(
+                f"failed to build LCEL chain in ConverstationalRAG {str(e)}", sys)
 
     def __load_qdrnt_retrievar(self):
         try:
@@ -62,4 +111,22 @@ class ConversationalRAG:
             raise CustomException(f"failed to load llm {str(e)}", sys)
 
     def ChatQuery(self, query, chat_history):
-        pass
+        try:
+            if self.chain is None:
+                raise ValueError("RAG chain not initilazed")
+            chat_history = chat_history or []
+            payload = {"input": query, "chat_history": chat_history}
+
+            answer = self.chain.invoke(payload)
+
+            if not answer:
+                log.warning(f"No answer geenrated {query}")
+                return "No answer generated"
+
+            return answer
+        except Exception as e:
+            pass
+
+
+# if __name__ == "__main__":
+#     conrag=ConversationalRAG()
