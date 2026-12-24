@@ -6,6 +6,8 @@ from backend.logger import GLOBAL_LOGGER as log
 from backend.exception.custom_exception import CustomException
 from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader, TextLoader
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 
@@ -31,7 +33,7 @@ def save_uplaod_files(uploadfiles: Iterable, targetdir: str):
                                Path(name).stem).lower()
 
             # python_tutorial_7665tg.pdf
-            file_name = f"{safe_name}_{uuid.uuid().hex[:6]}{ext}"
+            file_name = f"{safe_name}_{uuid.uuid4().hex[:6]}{ext}"
             # 7665tghffgd35466777
 
             out = targetdir/file_name
@@ -53,6 +55,16 @@ def save_uplaod_files(uploadfiles: Iterable, targetdir: str):
             f"failed to save uplaod file {str(e)} and file path is {str(targetdir)}", sys)
 
 
+class FastAPIFileAdapter:
+    def __init__(self, uf):
+        self.uf = uf
+        self.name = uf.filename
+
+    def getbuffer(self):
+        self.uf.file.seek(0)
+        return self.uf.file.read()
+
+
 def read_documents(paths: Iterable[Path]):
     try:
         docs: List[any] = []
@@ -64,7 +76,8 @@ def read_documents(paths: Iterable[Path]):
                 # document(metadata, pagecontent)
                 loader = Docx2txtLoader(item)
             elif ext == ".txt":
-                loader = TextLoader(item)  # document(metadata, pagecontent)
+                # document(metadata, pagecontent)
+                loader = TextLoader(item, encoding="utf-8")
             else:
                 log.warning(f"unsupported extension {str(item)}")
 
@@ -79,3 +92,8 @@ def read_documents(paths: Iterable[Path]):
     except Exception as e:
         log.error("failed loading docuemnst", error=str(e))
         raise CustomException("Error loading documents")
+
+
+def generate_session_id(prefix: str = "session"):
+    ist = ZoneInfo("Asia/Kolkata")
+    return f"{prefix}_{datetime.now(ist).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}"

@@ -8,7 +8,7 @@ contextualize_question_prompt = ChatPromptTemplate.from_messages(
         that makes sense without relying on the previous context. Do not provide an answer—only reformulate the
         question if necessary; otherwise, return it unchanged.  
       """),
-     MessagesPlaceholder("chat_history")
+     MessagesPlaceholder("chat_history"),
      ("human", "{input}")]
 )
 
@@ -16,7 +16,7 @@ contextualize_question_prompt = ChatPromptTemplate.from_messages(
 # prompt for answering based on context
 context_qa_prompt = ChatPromptTemplate.from_messages(
     [("system", """You are an assistant designed to answer questions using the provided context. Rely only on the retrieved
-        information to form your response. If the answer is not found in the context, respond with 'I don't know.
+        information to form your response. If the answer is not found in the context, respond with 'I don't know'.
         Keep your answer concise and no longer than three sentences.\n\n{context}"""),
      ("human", "{input}")]
 )

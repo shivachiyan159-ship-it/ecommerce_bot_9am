@@ -72,10 +72,10 @@ loader = ModelLoader()
 # print(embed_result)
 
 # test llm
-try:
-    llm = loader.load_llm()
-    response = llm.invoke("what is ai")
-    print("="*70)
-    print(f"LLM Result is : {response.content}")
-except CustomException as e:
-    log.error(f"custom excepotion wjhile laoding llm {str(e)}")
+# try:
+#     llm = loader.load_llm()
+#     response = llm.invoke("what is ai")
+#     print("="*70)
+#     print(f"LLM Result is : {response.content}")
+# except CustomException as e:
+#     log.error(f"custom excepotion wjhile laoding llm {str(e)}")
